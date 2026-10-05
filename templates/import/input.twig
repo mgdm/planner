@@ -1,0 +1,80 @@
+{% extends 'base.twig' %}
+{% block title %}Import recipe{% endblock %}
+{% block content %}
+<h1>Import a recipe</h1>
+<h2>Type or paste a recipe</h2>
+<p>Use the short Markdown-style structure below. The recipe will go through the same preview and ingredient review as a URL or JSON import.</p>
+<form method="post" action="/imports/text">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<label>Recipe text<textarea name="recipe_text" rows="18" required spellcheck="true" placeholder="# Recipe name&#10;Servings: 4&#10;&#10;## Ingredients&#10;- 200 g ingredient&#10;&#10;## Instructions&#10;1. First step">{{ input.recipe_text|default('') }}</textarea></label>
+<button>Preview recipe</button>
+</form>
+<details><summary>Plain-text format and constraints</summary>
+<ul>
+<li>Start with <code># Recipe name</code>, then add <code>Servings: 4</code>.</li>
+<li>Use exactly <code>## Ingredients</code> and <code>## Instructions</code>, in that order.</li>
+<li>Put each ingredient on a line beginning with <code>- </code>. Add <code>(optional)</code> at the end when needed.</li>
+<li>Put each instruction on its own numbered or bulleted line.</li>
+<li>Optional metadata is <code>Prep time</code>, <code>Cook time</code> (whole minutes), <code>Freezable</code> (yes/no), <code>Tags</code> (comma-separated), and <code>Source</code> (an HTTP/HTTPS URL).</li>
+<li>Simple quantities, fractions, and common units are parsed. Ranges, alternatives, unusual units, and prose are retained for you to correct during review.</li>
+</ul>
+<pre class="format-example"># Lemon pasta
+Servings: 2
+Prep time: 10
+Cook time: 20
+Freezable: no
+Tags: quick, vegetarian
+
+## Ingredients
+- 200 g spaghetti
+- 1 lemon, zested
+- salt (optional)
+
+## Instructions
+1. Cook the pasta.
+2. Add the lemon and serve.</pre>
+</details>
+<h2>From a recipe URL</h2>
+<p>Fetch a public recipe page and look for structured recipe metadata. You will review the result before saving.</p>
+<form method="post" action="/imports/url">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<label>Recipe page URL<input type="url" name="url" required maxlength="2048" placeholder="https://example.com/recipe" value="{{ input.url|default('') }}"></label>
+<label>Servings override (optional)<input type="number" name="servings_override" min="1" max="100000" value="{{ input.servings_override|default('') }}"></label>
+<button>Fetch recipe</button>
+</form>
+<p class="muted">If fetching is blocked by bot protection or a cookie banner, <a href="#paste-html">paste the page HTML below</a>.</p>
+<h2 id="paste-html">Paste page HTML</h2>
+<p>Open the recipe in your browser, dismiss any cookie banner, then copy its page source (or the page HTML from your browser’s developer tools). Paste up to 2 MiB below. The HTML must contain Schema.org Recipe JSON-LD metadata.</p>
+<form method="post" action="/imports/html" enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<label>Source page URL (optional)<input type="url" name="source_url" maxlength="2048" value="{{ input.source_url|default(input.url|default('')) }}"></label>
+<label>Page HTML<textarea name="html" rows="12" spellcheck="false" required>{{ input.html|default('') }}</textarea></label>
+<label>Servings override (optional)<input type="number" name="servings_override" min="1" max="100000" value="{{ input.servings_override|default('') }}"></label>
+<p class="muted">Pasted HTML is parsed locally without fetching the URL or running scripts. You will review the recipe before saving.</p>
+<button>Parse HTML</button>
+</form>
+<h2>Paste or upload JSON</h2>
+<p>Paste a canonical recipe document or Schema.org Recipe JSON-LD, or upload a JSON file (up to 1 MiB). You will review the recipe and choose canonical ingredients before saving.</p>
+<p>For JSON-LD, copy the JSON inside the page’s <code>application/ld+json</code> script. Include one recipe; an array or <code>@graph</code> wrapper is supported.</p>
+<form method="post" action="/imports/preview" enctype="multipart/form-data">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<label>Format<select name="format"><option value="canonical" {{ input.format|default('canonical') == 'canonical' ? 'selected' : '' }}>Meal planner recipe JSON (version 1)</option><option value="schemaorg" {{ input.format|default('') == 'schemaorg' ? 'selected' : '' }}>Schema.org Recipe JSON-LD</option></select></label>
+<label>JSON document<textarea name="document" rows="18" spellcheck="false">{{ input.document|default('') }}</textarea></label>
+<label>Or upload JSON<input type="file" name="document_file" accept=".json,.jsonld,application/json,application/ld+json"></label>
+<label>Servings override for JSON-LD (optional)<input type="number" name="servings_override" min="1" max="100000" value="{{ input.servings_override|default('') }}"></label>
+<p class="muted">Use the override when the source gives an ambiguous yield such as “1 loaf”.</p>
+<button>Preview recipe</button>
+</form>
+<details><summary>Canonical format example</summary><pre style="overflow:auto">{
+  "format": "mealplanner.recipe",
+  "version": 1,
+  "name": "Lime rice",
+  "servings": 2,
+  "ingredients": [
+    {"name": "rice", "quantity": 150, "unit": "g"},
+    {"name": "lime", "quantity": 1, "unit": "item"}
+  ],
+  "instructions": ["Cook the rice.", "Stir in the lime juice."],
+  "tags": ["quick"]
+}</pre></details>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.twig' %}
+{% block title %}Planner settings{% endblock %}
+{% block content %}
+<h1>Planner settings</h1>
+{% if saved %}<p role="status">Planner settings saved.</p>{% endif %}
+<form method="post" action="/settings/planner">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<label>Default people eating<input type="number" min="1" name="default_people" required value="{{ settings.default_people }}"></label>
+<p class="muted">New manual and automatically generated meals use this number. You can override it for an individual meal.</p>
+<fieldset><legend>Automatic planning preferences</legend>
+<p class="muted">These guide suggested schedules. Meals you choose, lock, or skip always stay fixed.</p>
+<label>Maximum cooking nights per week<input type="number" min="0" max="7" name="max_cooking_nights" value="{{ settings.max_cooking_nights }}" placeholder="No limit"></label>
+<details class="form-section"><summary>Freezer and batch-cooking targets</summary>
+<h3>Meals from the freezer</h3>
+<div class="grid"><label>Minimum freezer meals<input type="number" min="0" max="21" name="preferred_freezer_meals_min" required value="{{ settings.preferred_freezer_meals_min }}"></label><label>Maximum freezer meals<input type="number" min="0" max="21" name="preferred_freezer_meals_max" required value="{{ settings.preferred_freezer_meals_max }}"></label></div>
+<h3>Batch cooking</h3>
+<div class="grid"><label>Minimum batch-cooking meals<input type="number" min="0" max="21" name="preferred_batch_cooks_min" required value="{{ settings.preferred_batch_cooks_min }}"></label><label>Maximum batch-cooking meals<input type="number" min="0" max="21" name="preferred_batch_cooks_max" required value="{{ settings.preferred_batch_cooks_max }}"></label></div>
+<label>Preferred batch-cooking day<select name="preferred_batch_day"><option value="">No preference</option>{% for value, label in {1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday',7:'Sunday'} %}<option value="{{ value }}" {{ settings.preferred_batch_day == value ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+</details>
+<details class="form-section"><summary>Advanced shopping score weights</summary>
+<h3>Shopping score weights</h3><div class="grid"><label>Distinct ingredient cost<input type="number" min="0" max="20" name="distinct_ingredient_weight" required value="{{ settings.distinct_ingredient_weight }}"></label><label>Ingredient reuse benefit<input type="number" min="0" max="20" name="ingredient_reuse_weight" required value="{{ settings.ingredient_reuse_weight }}"></label><label>Package surplus cost<input type="number" min="0" max="20" name="package_surplus_weight" required value="{{ settings.package_surplus_weight }}"></label></div>
+<p class="muted">Set a weight to 0 to ignore that shopping factor. Higher values make it more influential relative to recipe scores.</p>
+</details>
+</fieldset>
+<button>Save settings</button>
+</form>
+{% endblock %}

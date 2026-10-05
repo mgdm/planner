@@ -1,0 +1,94 @@
+{% extends 'base.twig' %}
+{% block title %}Weekly planner{% endblock %}
+{% block content %}
+<header class="page-heading">
+<div><p class="eyebrow">Weekly planner</p><h1>{{ week.label }}</h1></div>
+<a class="button secondary" href="/shopping-list?start={{ week.start }}&amp;end={{ week.end }}">Make shopping list</a>
+</header>
+
+<div class="week-navigation" aria-label="Week navigation">
+{% if week.previous %}<a class="button secondary compact" href="/planner?week={{ week.previous }}">← Previous</a>{% endif %}
+<a class="button secondary compact" href="/planner">This week</a>
+{% if week.next %}<a class="button secondary compact" href="/planner?week={{ week.next }}">Next →</a>{% endif %}
+</div>
+
+{% if generation %}<p class="notice success" role="status">Generated {{ generation.generated }} meal{{ generation.generated == 1 ? '' : 's' }}. Review the week below.</p>{% endif %}
+
+<section class="quick-plan" aria-labelledby="quick-plan-heading">
+{% if has_recipes is not defined or has_recipes %}
+<div class="quick-plan-intro"><h2 id="quick-plan-heading">Fill the empty dinners</h2><p>Get a suggested dinner schedule for the unplanned days. Existing meals, skipped slots, events, and locks stay in place.</p></div>
+<form method="post" action="/planner/generate" class="inline-form">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="week" value="{{ week.start }}"><input type="hidden" name="meal_slot" value="dinner">
+<button>Plan dinners</button>
+</form>
+<details class="quick-plan-options"><summary>Plan another meal or change options</summary>
+<form method="post" action="/planner/generate">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="week" value="{{ week.start }}">
+<div class="grid"><label>Meal<select name="meal_slot"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner" selected>Dinner</option></select></label><label>Prefer recipes tagged<input name="preferred_tag" placeholder="e.g. vegetarian"></label></div>
+<label><input type="checkbox" name="replace" value="1"> Replace unlocked meals that were planned automatically</label>
+<p class="muted">The tag affects ranking only. Planner preferences can be changed under <a href="/settings/planner">Settings</a>.</p>
+<button>Preview schedules</button>
+</form>
+</details>
+{% else %}
+<div class="quick-plan-intro"><h2 id="quick-plan-heading">Add a recipe to start planning</h2><p>Create one manually or import it from a recipe website. It will then be available in every meal slot.</p></div>
+<div><a class="button" href="/imports">Import recipe</a><a class="button secondary" href="/recipes/create">Create manually</a></div>
+{% endif %}
+</section>
+
+<details class="planner-utility"><summary>Jump to another week</summary>
+<form method="get" action="/planner" class="week-jump"><label>Date in the week<input type="date" name="week" required value="{{ week.start }}"></label><button class="secondary">Show week</button></form>
+</details>
+
+<div class="planner-week">
+{% for day in week.days %}
+<section class="planner-day{{ day.today ? ' today' : '' }}" aria-labelledby="day-{{ day.date }}">
+<header class="planner-day-header"><h2 id="day-{{ day.date }}">{{ day.label }}</h2>{% if day.today %}<span class="tag">Today</span>{% endif %}</header>
+<div class="planner-day-slots">
+{% for slot in day.slots %}{% set entry = slot.entry %}{% set event = slot.event %}
+<article class="planner-slot{{ entry ? ' has-meal' : '' }}{{ event and event.blocks_meal ? ' is-blocked' : '' }}">
+<div class="planner-slot-label"><h3>{{ slot.label }}</h3></div>
+<div class="planner-slot-main">
+{% if event %}<p class="planner-event"><strong>{{ event.description }}</strong> <span class="muted">· {{ event.blocks_meal ? 'Meal blocked' : 'Reminder' }}</span> <a href="/planner/events/{{ event.id }}/edit">Edit</a></p>{% endif %}
+{% if entry %}
+<div class="planner-meal-title">{% if entry.recipe_id %}<a href="/recipes/{{ entry.recipe_id }}">{{ entry.recipe_name }}</a>{% elseif entry.status == 'skipped' %}Skipped{% else %}Scheduled meal{% endif %}</div>
+<div class="status-row">
+{% if entry.status == 'completed' %}<span class="tag">Completed</span>{% elseif entry.status == 'skipped' %}<span class="tag">Skipped</span>{% endif %}
+{% if entry.freezer_batch_id %}<span class="tag">From freezer</span>{% endif %}{% if entry.automatic %}<span class="tag">Suggested</span>{% endif %}{% if entry.locked %}<span class="tag">Locked</span>{% endif %}
+</div>
+{% if entry.recipe_id %}<p class="planner-meal-meta">Serves {{ entry.servings }}{% if entry.portions_prepared and not entry.freezer_batch_id %} · Prepare {{ entry.portions_prepared }}{% endif %}{% if entry.prep_time_minutes is not null %} · {{ entry.prep_time_minutes }} min prep{% endif %}{% if entry.cook_time_minutes is not null %} · {{ entry.cook_time_minutes }} min cook{% endif %}</p>{% endif %}
+{% if entry.notes %}<p class="instructions planner-notes">{{ entry.notes }}</p>{% endif %}
+{% elseif not event or not event.blocks_meal %}
+<span class="muted">No meal planned</span>
+{% else %}
+<span class="muted">No meal needed</span>
+{% endif %}
+</div>
+<div class="planner-slot-actions">
+{% if entry %}
+<a class="button secondary compact" href="/planner/entries/{{ entry.id }}/edit">{{ entry.status == 'completed' ? 'View' : 'Edit meal' }}</a>
+{% elseif not event or not event.blocks_meal %}
+<a class="button compact" href="/planner/entries/create?date={{ day.date }}&amp;meal_slot={{ slot.key }}">Choose meal</a>
+{% endif %}
+<details class="slot-more"><summary>More actions</summary>
+{% if entry %}
+{% if entry.automatic %}<details><summary>Why this recipe?</summary><pre class="score-explanation">{{ entry.explanation }}</pre></details>{% endif %}
+{% if entry.status != 'completed' %}<form method="post" action="/planner/entries/{{ entry.id }}/lock"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="locked" value="{{ entry.locked ? '0' : '1' }}"><button class="secondary compact">{{ entry.locked ? 'Unlock meal' : 'Keep this meal' }}</button></form>{% endif %}
+{% else %}
+{% if not event or not event.blocks_meal %}<a href="/planner/entries/create?date={{ day.date }}&amp;meal_slot={{ slot.key }}&amp;status=skipped">Skip this meal</a>{% endif %}
+{% endif %}
+{% if not event %}<a href="/planner/events/create?date={{ day.date }}&amp;meal_slot={{ slot.key }}">Add event or eating out</a>{% endif %}
+</details>
+</div>
+</article>
+{% endfor %}
+</div>
+</section>
+{% endfor %}
+</div>
+
+<details class="planner-history"><summary>Recent meal history</summary>
+<p>Meals from the 42 days before this week help the planner avoid repetition. Skipped meals are ignored.</p>
+{% if week.history %}<ul>{% for meal in week.history %}<li>{{ meal.date }} · {{ meal.meal_slot|capitalize }} · <a href="/recipes/{{ meal.recipe_id }}">{{ meal.recipe_name }}</a></li>{% endfor %}</ul>{% else %}<p>No recent meals recorded.</p>{% endif %}
+</details>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.twig' %}
+{% block title %}{{ event.id|default(null) ? 'Edit event' : 'Eating out / add event' }}{% endblock %}
+{% block content %}
+<h1>{{ event.id|default(null) ? 'Edit event' : 'Eating out / add event' }}</h1>
+<form method="post" action="/planner/events{{ event.id|default(null) ? '/' ~ event.id : '' }}">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<div class="grid">
+<label>Date<input type="date" name="date" required value="{{ event.date|default('') }}"></label>
+<label>Meal slot<select name="meal_slot" required>{% for key, label in slots %}<option value="{{ key }}" {{ event.meal_slot|default('') == key ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+</div>
+<label>Description<input name="description" required value="{{ event.description|default('') }}" placeholder="Eating out, birthday dinner, guests…"></label>
+<label><input type="checkbox" name="blocks_meal" value="1" {{ event.blocks_meal|default(false) ? 'checked' : '' }}> Block this meal slot (for example, eating elsewhere)</label>
+<p>Leave this unchecked for a reminder that can sit alongside a meal. Each slot supports one event.</p>
+<label><input type="checkbox" name="replace_meal" value="1" {{ event.replace_meal|default(false) ? 'checked' : '' }}> If blocking this slot, clear its existing unlocked meal or skipped entry</label>
+<p>Locked meals must be unlocked first. Moving an event never carries or changes a meal in its old slot. Removing a blocking event makes its slot available again; it does not restore a cleared meal.</p>
+<button>Save event</button><a href="/planner{{ week_start ? '?week=' ~ week_start : '' }}">Cancel</a>
+</form>
+{% if event.id|default(null) %}<details><summary>Remove event</summary><form method="post" action="/planner/events/{{ event.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Remove event</button></form></details>{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mealplanner:recipe:v1",
+  "title": "Meal planner recipe v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "name", "servings", "ingredients", "instructions"],
+  "properties": {
+    "format": {"const": "mealplanner.recipe"},
+    "version": {"const": 1},
+    "name": {"$ref": "#/$defs/name"},
+    "servings": {"type": "integer", "minimum": 1, "maximum": 100000},
+    "prep_time_minutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000},
+    "cook_time_minutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000},
+    "freezable": {"type": "boolean"},
+    "source": {
+      "type": "object", "additionalProperties": false, "required": ["url"],
+      "properties": {"url": {"type": "string", "format": "uri", "pattern": "^https?://", "maxLength": 2048}}
+    },
+    "ingredients": {
+      "type": "array", "minItems": 1, "maxItems": 100,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["name"],
+        "properties": {
+          "name": {"$ref": "#/$defs/name"},
+          "quantity": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1000000000},
+          "unit": {"type": ["string", "null"], "maxLength": 100},
+          "preparation": {"type": ["string", "null"], "maxLength": 2000},
+          "optional": {"type": "boolean"},
+          "original_text": {"type": "string", "maxLength": 10000}
+        }
+      }
+    },
+    "instructions": {"type": "array", "minItems": 1, "maxItems": 500, "items": {"type": "string", "pattern": "\\S", "maxLength": 20000}},
+    "tags": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/name"}}
+  },
+  "$defs": {"name": {"type": "string", "pattern": "\\S", "maxLength": 250}}
+}

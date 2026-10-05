@@ -1,0 +1,21 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {"@type": "WebPage", "name": "Recipe page"},
+    {
+      "@type": "Recipe",
+      "name": "Lime rice",
+      "recipeYield": "2 servings",
+      "prepTime": "PT5M",
+      "cookTime": "PT20M",
+      "url": "https://example.com/lime-rice",
+      "recipeIngredient": ["150 g rice", "1 lime, juiced"],
+      "recipeInstructions": [
+        {"@type": "HowToStep", "text": "Cook the rice."},
+        {"@type": "HowToStep", "text": "Stir in lime juice."}
+      ],
+      "recipeCategory": "Side dish",
+      "recipeCuisine": "Mexican"
+    }
+  ]
+}

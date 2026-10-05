@@ -1,0 +1,17 @@
+{% extends 'base.twig' %}
+{% block content %}
+<h1>Recipes</h1><a class="button" href="/recipes/create">Create recipe</a>
+<a class="button" href="/imports">Import recipe</a>
+<form method="get" action="/recipes">
+<div class="grid">
+<label>Search by name<input name="q" value="{{ filters.q|default('') }}" type="search"></label>
+<label>Tag<input name="tag" value="{{ filters.tag|default('') }}" placeholder="e.g. vegetarian"></label>
+<label>Ingredient<select name="ingredient_id"><option value="">Any ingredient</option>{% for ingredient in ingredients %}<option value="{{ ingredient.id }}" {{ filters.ingredient_id|default('') == ingredient.id ? 'selected' : '' }}>{{ ingredient.name }}</option>{% endfor %}</select></label>
+</div>
+<label><input type="checkbox" name="freezable" value="1" {{ filters.freezable|default(false) ? 'checked' : '' }}> Suitable for freezing</label>
+<button>Filter recipes</button><a href="/recipes">Clear filters</a>
+</form>
+{% for recipe in recipes %}
+<article><h2><a href="/recipes/{{ recipe.id }}">{{ recipe.name }}</a></h2><p>{{ recipe.servings }} servings{% if recipe.prep_time_minutes is not null %} · Prep {{ recipe.prep_time_minutes }} min{% endif %}{% if recipe.cook_time_minutes is not null %} · Cook {{ recipe.cook_time_minutes }} min{% endif %}{% if recipe.freezable %} · Freezes well{% endif %}</p></article>
+{% else %}<p>No recipes found. Add a recipe or adjust your filters.</p>{% endfor %}
+{% endblock %}

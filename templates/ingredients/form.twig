@@ -1,0 +1,15 @@
+{% extends 'base.twig' %}
+{% block title %}{{ ingredient.id|default(null) ? 'Edit ingredient' : 'Create ingredient' }}{% endblock %}
+{% block content %}
+<h1>{{ ingredient.id|default(null) ? 'Edit ingredient' : 'Create ingredient' }}</h1>
+<form method="post" action="/ingredients{{ ingredient.id|default(null) ? '/' ~ ingredient.id : '' }}">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<label>Canonical name<input name="name" required value="{{ ingredient.name|default('') }}"></label>
+<label>Category<input name="category" list="ingredient-categories" value="{{ ingredient.category|default('') }}" autocomplete="off"></label>
+<datalist id="ingredient-categories">{% for category in categories|default([]) %}<option value="{{ category }}"></option>{% endfor %}</datalist>
+<label>Perishability<select name="perishability">{% for value in ['none', 'low', 'medium', 'high'] %}<option {{ ingredient.perishability|default('none') == value ? 'selected' : '' }}>{{ value }}</option>{% endfor %}</select></label>
+<label>Typical useful lifetime (days)<input type="number" min="1" name="use_within_days" value="{{ ingredient.use_within_days|default('') }}"></label>
+<p class="muted">An approximate planning hint, not a food safety guarantee. Automatic planning uses defaults of 3 days (high), 7 (medium), or 14 (low) when blank; windows are capped at 365 days. Non-perishable and optional ingredients do not open windows.</p>
+<label>Aliases (one per line)<textarea name="aliases">{{ ingredient.aliases|default([]) is iterable ? ingredient.aliases|default([])|join('\n') : ingredient.aliases }}</textarea></label>
+<button>Save ingredient</button><a href="/ingredients">Cancel</a>
+</form>{% endblock %}

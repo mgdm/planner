@@ -1,0 +1,15 @@
+{% extends 'base.twig' %}
+{% block title %}{{ batch.id|default(null) ? 'Edit freezer batch' : 'Add freezer batch' }}{% endblock %}
+{% block content %}
+<h1>{{ batch.id|default(null) ? 'Edit freezer batch' : 'Add freezer batch' }}</h1>
+<form method="post" action="/freezer/batches{{ batch.id|default(null) ? '/' ~ batch.id : '' }}">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+{% if batch.id|default(null) %}<p><strong>Recipe:</strong> {{ batch.recipe_name }}</p><input type="hidden" name="recipe_id" value="{{ batch.recipe_id }}">{% else %}<label>Recipe<select name="recipe_id" required><option value="">Choose a freezable recipe</option>{% for recipe in recipes %}<option value="{{ recipe.id }}" {{ batch.recipe_id|default('') == recipe.id ? 'selected' : '' }}>{{ recipe.name }}</option>{% endfor %}</select></label>{% endif %}
+{% if not recipes %}<p>No recipes are marked suitable for freezing. Edit a recipe first.</p>{% endif %}
+<div class="grid"><label>Portions currently available<input type="number" min="0" name="portions_available" required value="{{ batch.portions_available|default('') }}"></label><label>Frozen on<input type="date" name="frozen_on" required value="{{ batch.frozen_on|default('') }}"></label></div>
+{% if batch.portions_reserved|default(0) %}<p>{{ batch.portions_reserved }} portions are reserved and cannot be removed.</p>{% endif %}
+<label>Notes<textarea name="notes">{{ batch.notes|default('') }}</textarea></label>
+<button>Save batch</button><a href="/freezer">Cancel</a>
+</form>
+{% if batch.id|default(null) %}<details><summary>Delete batch</summary><p>Batches referenced by meal history cannot be deleted.</p><form method="post" action="/freezer/batches/{{ batch.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Delete freezer batch</button></form></details>{% endif %}
+{% endblock %}

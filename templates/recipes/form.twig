@@ -1,0 +1,35 @@
+{% extends 'base.twig' %}
+{% block title %}{{ recipe.id|default(null) ? 'Edit recipe' : 'Create recipe' }}{% endblock %}
+{% block content %}
+<h1>{{ recipe.id|default(null) ? 'Edit recipe' : 'Create recipe' }}</h1>
+<form method="post" action="/recipes{{ recipe.id|default(null) ? '/' ~ recipe.id : '' }}">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<label>Name<input name="name" required value="{{ recipe.name|default('') }}"></label>
+<div class="grid">
+<label>Servings<input type="number" min="1" name="servings" required value="{{ (recipe.servings ?? 4) }}"></label>
+<label>Prep time (minutes)<input type="number" min="0" name="prep_time_minutes" value="{{ (recipe.prep_time_minutes ?? '') }}"></label>
+<label>Cook time (minutes)<input type="number" min="0" name="cook_time_minutes" value="{{ (recipe.cook_time_minutes ?? '') }}"></label>
+</div>
+<label>Source URL<input type="url" name="source_url" value="{{ recipe.source_url|default('') }}"></label>
+<label><input type="checkbox" name="freezable" value="1" {{ recipe.freezable|default(false) ? 'checked' : '' }}> Suitable for freezing</label>
+<label>Tags (comma separated)<input name="tags" value="{{ recipe.tags|default([]) is iterable ? recipe.tags|default([])|join(', ') : recipe.tags }}"></label>
+<h2>Ingredients</h2>
+<p>Choose canonical ingredients. <a href="/ingredients/create" target="_blank" rel="noopener">Create an ingredient in a new tab</a>, then reload this form before entering your recipe. Blank rows are ignored.</p>
+{% for row in recipe.ingredients %}{% set index = loop.index0 %}
+<fieldset><legend>Ingredient {{ loop.index }}</legend>
+<div class="grid">
+<label>Ingredient<select name="ingredients[{{ index }}][ingredient_id]"><option value="">Choose ingredient</option>{% for ingredient in ingredients %}<option value="{{ ingredient.id }}" {{ row.ingredient_id|default('') == ingredient.id ? 'selected' : '' }}>{{ ingredient.name }}</option>{% endfor %}</select></label>
+<label>Quantity<input type="number" min="0.000001" step="any" name="ingredients[{{ index }}][quantity]" value="{{ (row.quantity ?? '') }}"></label>
+<label>Unit<input name="ingredients[{{ index }}][unit]" value="{{ row.unit|default('') }}" placeholder="g, ml, bunch, clove…"></label>
+</div>
+<label>Preparation<input name="ingredients[{{ index }}][preparation]" value="{{ row.preparation|default('') }}"></label>
+<label>Original ingredient text<input name="ingredients[{{ index }}][original_text]" value="{{ row.original_text|default('') }}"></label>
+<label><input type="checkbox" name="ingredients[{{ index }}][optional]" value="1" {{ row.optional|default(false) ? 'checked' : '' }}> Optional ingredient</label>
+<label><input type="checkbox" name="ingredients[{{ index }}][remove]" value="1" {{ row.remove|default(false) ? 'checked' : '' }}> Remove this row when saving</label>
+</fieldset>
+{% endfor %}
+<button class="secondary" name="_action" value="add_ingredient" formnovalidate>Add ingredient row</button>
+<label>Instructions<textarea name="instructions" rows="10">{{ recipe.instructions|default('') }}</textarea></label>
+<button name="_action" value="save">Save recipe</button><a href="{{ recipe.id|default(null) ? '/recipes/' ~ recipe.id : '/recipes' }}">Cancel</a>
+</form>
+{% endblock %}

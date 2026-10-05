@@ -1,0 +1,28 @@
+{% extends 'base.twig' %}
+{% block title %}Shopping list{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>Shopping list</h1><a class="button secondary" href="/shopping-lists">Saved lists</a></header>
+<form method="get" action="/shopping-list" class="shopping-list-options">
+<div class="grid"><label>From<input type="date" name="start" required value="{{ list.start }}"></label><label>To<input type="date" name="end" required value="{{ list.end }}"></label></div>
+<label><input type="checkbox" name="include_optional" value="1" {{ list.include_optional ? 'checked' : '' }}> Include optional ingredients</label>
+<button>Generate list</button>
+</form>
+<p class="muted">Quantities use the portions being prepared. Planned freezer meals, skipped meals, and completed meals do not require shopping.</p>
+{% if list.groups %}
+<div class="shopping-list">
+{% for category, items in list.groups %}
+<section><h2>{{ category }}</h2>
+{% for item in items %}
+<article class="shopping-item">
+<h3><span class="shopping-check" aria-hidden="true">□</span> {{ item.name }}{% if item.optional %} <span class="tag">Optional</span>{% endif %}</h3>
+<p class="ingredient-amount"><strong>{% if item.display_quantity is null %}Quantity not specified{% else %}{{ item.display_quantity }}{% if item.unit %} {{ item.unit }}{% endif %}{% endif %}</strong></p>
+{% if item.purchase_suggestions %}{% set suggestion = item.purchase_suggestions[0] %}<p class="tag">Suggested: {{ suggestion.packs }} × {{ suggestion.label }} · surplus {{ suggestion.surplus }}{% if suggestion.surplus_unit %} {{ suggestion.surplus_unit }}{% endif %}</p>{% endif %}
+<details><summary>Required by {{ item.sources|length }} meal{{ item.sources|length == 1 ? '' : 's' }}</summary><ul>{% for source in item.sources %}<li>{{ source.date }} · {{ source.meal_slot|capitalize }} · {{ source.recipe_name }}{% if source.display_quantity is not null %} — {{ source.display_quantity }}{% if source.unit %} {{ source.unit }}{% endif %}{% endif %}</li>{% endfor %}</ul></details>
+</article>
+{% endfor %}
+</section>
+{% endfor %}
+</div>
+{% else %}<p>No ingredients are needed for the selected range.</p>{% endif %}
+<form method="post" action="/shopping-lists"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="start" value="{{ list.start }}"><input type="hidden" name="end" value="{{ list.end }}">{% if list.include_optional %}<input type="hidden" name="include_optional" value="1">{% endif %}<label>Saved list title (optional)<input name="title" placeholder="Shopping list {{ list.start }}"></label><button>Save this list</button></form>
+{% endblock %}

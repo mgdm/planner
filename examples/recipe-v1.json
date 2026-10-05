@@ -1,0 +1,17 @@
+{
+  "format": "mealplanner.recipe",
+  "version": 1,
+  "name": "Chicken tacos",
+  "servings": 4,
+  "prep_time_minutes": 10,
+  "cook_time_minutes": 15,
+  "freezable": false,
+  "source": {"url": "https://example.com/chicken-tacos"},
+  "ingredients": [
+    {"name": "chicken breast", "quantity": 500, "unit": "g", "original_text": "500g chicken breast"},
+    {"name": "coriander", "quantity": 1, "unit": "bunch", "preparation": "roughly chopped", "original_text": "1 small bunch fresh coriander, roughly chopped"},
+    {"name": "lime", "quantity": 2, "unit": "item"}
+  ],
+  "instructions": ["Cook the chicken.", "Prepare the vegetables.", "Assemble the tacos."],
+  "tags": ["mexican", "quick"]
+}

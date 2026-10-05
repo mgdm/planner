@@ -1,0 +1,21 @@
+{% extends 'base.twig' %}
+{% block title %}Choose a recipe to import{% endblock %}
+{% block content %}
+<h1>{{ candidates|length == 1 ? 'Review extracted recipe' : 'Choose a recipe to import' }}</h1>
+<p>Found {{ candidates|length }} recipe{{ candidates|length == 1 ? '' : 's' }} {% if page_url %}from <a href="{{ page_url }}" rel="noreferrer">{{ page_url }}</a>{% else %}in the pasted HTML{% endif %}. Nothing has been saved.</p>
+{% if warnings %}<ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+{% for candidate in candidates %}
+<article>
+<h2>{{ candidate.name }}</h2>
+<p>Source: {{ candidate.source_url|default('Not supplied', true) }}{% if candidate.source_fallback %} (using the supplied page URL){% endif %}</p>
+<form method="post" action="/imports/preview">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<input type="hidden" name="format" value="schemaorg">
+<label>Servings override (optional)<input type="number" name="servings_override" min="1" max="100000" value="{{ servings_override ?? '' }}"></label>
+<details><summary>Extracted JSON-LD</summary><label>Recipe document<textarea name="document" rows="12" spellcheck="false">{{ candidate.document }}</textarea></label></details>
+<button>Preview this recipe</button>
+</form>
+</article>
+{% endfor %}
+<p><a href="/imports">Use another URL, paste HTML or paste/upload JSON</a></p>
+{% endblock %}

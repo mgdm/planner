@@ -1,0 +1,47 @@
+{
+  "name": "meal-planner/catalogue",
+  "description": "Server-rendered meal planner recipe catalogue",
+  "type": "project",
+  "require": {
+    "php": "^8.3",
+    "ext-curl": "*",
+    "ext-dom": "*",
+    "ext-filter": "*",
+    "ext-pdo": "*",
+    "ext-pdo_sqlite": "*",
+    "ext-session": "*",
+    "opis/json-schema": "^2.6",
+    "opis/uri": "^1.1",
+    "slim/psr7": "^1.7",
+    "slim/slim": "^4.15",
+    "twig/twig": "^3.0"
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^12.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit",
+    "migrate": "php bin/migrate.php",
+    "serve": "php -S 127.0.0.1:8080 -t public public/index.php",
+    "lint": "find src public bin tests -name '*.php' -exec php -l {} +",
+    "analyse": "phpstan analyse --no-progress"
+  },
+  "config": {
+    "sort-packages": true,
+    "platform": {
+      "php": "8.3.0"
+    }
+  },
+  "license": "proprietary"
+}

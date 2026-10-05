@@ -1,0 +1,9 @@
+{% extends 'base.twig' %}
+{% block title %}{{ ingredient.name }}{% endblock %}
+{% block content %}
+<h1>{{ ingredient.name }}</h1><a class="button" href="/ingredients/{{ ingredient.id }}/edit">Edit ingredient</a><a class="button secondary" href="/ingredients/{{ ingredient.id }}/purchase-options">Package sizes</a>
+<dl><dt>Category</dt><dd>{{ ingredient.category ?: 'Not specified' }}</dd><dt>Perishability</dt><dd>{{ ingredient.perishability }}</dd><dt>Typical useful lifetime</dt><dd>{{ ingredient.use_within_days ? ingredient.use_within_days ~ ' days' : 'Not specified' }}</dd></dl>
+<h2>Aliases</h2><ul>{% for alias in ingredient.aliases %}<li>{{ alias }}</li>{% else %}<li>No aliases recorded.</li>{% endfor %}</ul>
+<a href="/recipes?ingredient_id={{ ingredient.id }}">Recipes using this ingredient</a>
+<details><summary>Delete ingredient</summary><p>Ingredients used by a recipe cannot be deleted.</p><form method="post" action="/ingredients/{{ ingredient.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Permanently delete ingredient</button></form></details>
+{% endblock %}

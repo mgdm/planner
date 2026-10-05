@@ -1,0 +1,67 @@
+{% extends 'base.twig' %}
+{% block title %}{{ entry.id|default(null) ? 'Edit meal' : 'Choose a meal' }}{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">{{ entry.id|default(null) ? 'Weekly planner' : 'Add to your plan' }}</p><h1>{{ entry.id|default(null) ? 'Edit meal' : 'Choose a meal' }}</h1></div><a href="/planner{{ week_start ? '?week=' ~ week_start : '' }}">← Back to week</a></header>
+
+{% if protected %}
+<section class="locked-meal">
+<p><span class="tag">Locked</span> <strong>{{ current.date }} · {{ slots[current.meal_slot] }}</strong></p>
+{% if current.recipe_id %}<h2><a href="/recipes/{{ current.recipe_id }}">{{ current.recipe_name }}</a></h2><p>Serves {{ current.servings }}{% if current.portions_prepared %} · {{ current.portions_prepared }} portions prepared{% endif %}</p>{% endif %}
+{% if current.notes %}<p class="instructions">{{ current.notes }}</p>{% endif %}
+<p>Unlock this entry before editing, replacing, moving, skipping, or clearing it.</p>
+<form method="post" action="/planner/entries/{{ current.id }}/lock"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="locked" value="0"><button>Unlock meal</button></form>
+</section>
+{% else %}
+{% if entry.id|default(null) is null and entry.status|default('planned') == 'skipped' %}
+<section class="locked-meal">
+<h2>Skip {{ slots[entry.meal_slot] }} on {{ entry.date }}?</h2>
+<p>This keeps automatic planning from filling the slot. You can clear it from the week later.</p>
+<form method="post" action="/planner/entries">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="date" value="{{ entry.date }}"><input type="hidden" name="meal_slot" value="{{ entry.meal_slot }}"><input type="hidden" name="status" value="skipped">
+<button>Skip this meal</button><a href="/planner{{ week_start ? '?week=' ~ week_start : '' }}">Cancel</a>
+</form>
+</section>
+{% else %}
+<form method="post" action="/planner/entries{{ entry.id|default(null) ? '/' ~ entry.id : '' }}" class="meal-form">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<div class="grid">
+<label>Date<input type="date" name="date" required value="{{ entry.date|default('') }}"></label>
+<label>Meal<select name="meal_slot" required>{% for key, label in slots %}<option value="{{ key }}" {{ entry.meal_slot|default('') == key ? 'selected' : '' }}>{{ label }}</option>{% endfor %}</select></label>
+</div>
+{% if entry.id|default(null) %}<p class="muted">Changing the date or meal moves this entry to an available slot.</p>{% endif %}
+
+<fieldset class="meal-choice"><legend>Recipe</legend>
+<label>What are you cooking?<select name="recipe_id"><option value="">Choose a recipe</option>{% for recipe in recipes %}<option value="{{ recipe.id }}" {{ entry.recipe_id|default('') == recipe.id ? 'selected' : '' }}>{{ recipe.name }} · serves {{ recipe.servings }}</option>{% endfor %}</select></label>
+{% if not recipes %}<p>No recipes yet. <a href="/recipes/create">Create a recipe</a> or <a href="/imports">import one</a> first.</p>{% endif %}
+<div class="grid"><label>People eating<input type="number" name="servings" min="1" value="{{ entry.servings ?? '' }}" placeholder="Planner default"></label><label>Portions to cook<input type="number" name="portions_prepared" min="1" value="{{ entry.portions_prepared ?? '' }}" placeholder="Recipe yield or enough for everyone"></label></div>
+<p class="muted">Cook extra portions here for batch cooking. The shopping list uses the number you prepare.</p>
+</fieldset>
+
+<details class="form-section" {{ entry.freezer_batch_id|default(null) ? 'open' : '' }}><summary>Use a meal from the freezer instead</summary>
+<label>Freezer meal<select name="freezer_batch_id"><option value="">Do not use a freezer meal</option>{% for batch in freezer_batches %}<option value="{{ batch.id }}" {{ entry.freezer_batch_id|default('') == batch.id ? 'selected' : '' }}>{{ batch.recipe_name }} · frozen {{ batch.frozen_on }} · {{ batch.portions_unreserved }} available</option>{% endfor %}</select></label>
+<label>Portions to reserve<input type="number" min="1" name="freezer_portions" value="{{ entry.freezer_portions ?? '' }}"></label>
+<p class="muted">A freezer meal replaces the recipe choice above and reserves portions until completion.</p>
+</details>
+
+<details class="form-section" {{ entry.status|default('planned') == 'skipped' or entry.notes|default('') or entry.locked|default(false) ? 'open' : '' }}><summary>Notes and scheduling options</summary>
+<label>Status<select name="status"><option value="planned" {{ entry.status|default('planned') == 'planned' ? 'selected' : '' }}>Meal planned</option><option value="skipped" {{ entry.status|default('') == 'skipped' ? 'selected' : '' }}>Skip this meal</option></select></label>
+<label>Notes<textarea name="notes">{{ entry.notes|default('') }}</textarea></label>
+<label><input type="checkbox" name="locked" value="1" {{ entry.locked|default(false) ? 'checked' : '' }}> Keep this choice when automatically replanning</label>
+</details>
+
+<button>{{ entry.id|default(null) ? 'Save changes' : 'Add to plan' }}</button>
+</form>
+{% if current %}<details class="danger-zone"><summary>Remove this meal from the week</summary><p>The recipe remains in your catalogue.</p><form method="post" action="/planner/entries/{{ current.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Remove meal</button></form></details>{% endif %}
+{% endif %}
+{% endif %}
+
+{% if current and current.status == 'planned' %}
+<section class="completion-panel">
+<h2>After the meal</h2>
+<p>{% if current.freezer_batch_id %}Marking this complete uses the {{ current.freezer_portions }} reserved freezer portions.{% else %}Mark this complete so it counts in your recent meal history.{% endif %}</p>
+<form method="post" action="/planner/entries/{{ current.id }}/complete"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
+{% if not current.freezer_batch_id and current.freezable and current.portions_prepared > current.servings %}<fieldset><legend>Freeze the extra portions</legend><label>Portions frozen<input type="number" min="1" max="{{ current.portions_prepared - current.servings }}" name="freeze_portions" value="{{ current.portions_prepared - current.servings }}"></label><label>Frozen on<input type="date" name="frozen_on" value="{{ current.date }}"></label><p class="muted">Clear the portions field if the extras were not frozen.</p></fieldset>{% endif %}
+<button>Mark meal completed</button></form>
+</section>
+{% endif %}
+{% endblock %}

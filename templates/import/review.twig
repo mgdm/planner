@@ -1,0 +1,58 @@
+{% extends 'base.twig' %}
+{% block title %}Review import{% endblock %}
+{% block content %}
+<h1>Review import: {{ recipe.name }}</h1>
+<p>Nothing has been added to your catalogue. Review every ingredient below, then confirm the import. This review expires after one hour.</p>
+{% if warnings %}<aside><ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul></aside>{% endif %}
+<p>{{ recipe.servings }} servings · Prep: {{ recipe.prep_time_minutes is defined and recipe.prep_time_minutes is not null ? recipe.prep_time_minutes ~ ' min' : 'unknown' }} · Cook: {{ recipe.cook_time_minutes is defined and recipe.cook_time_minutes is not null ? recipe.cook_time_minutes ~ ' min' : 'unknown' }} · Freezable: {{ recipe.freezable|default(false) ? 'yes' : 'no' }}</p>
+{% if recipe.source.url|default('') %}<p>Source: <a href="{{ recipe.source.url }}" rel="noreferrer">{{ recipe.source.url }}</a></p>{% endif %}
+<p>Tags: {{ recipe.tags|default([])|join(', ') ?: 'none' }}</p>
+<h2>Instructions</h2><ol>{% for step in recipe.instructions %}<li class="instructions">{{ step }}</li>{% endfor %}</ol>
+<form method="post" action="/imports/commit">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<input type="hidden" name="review_token" value="{{ review_token }}">
+<h2>Reconcile ingredients</h2>
+<p>Suggestions use exact ingredient names and aliases, ignoring case. Unknown names require an explicit choice. To correct quantities or recipe details, edit the document below and preview again.</p>
+<div class="ingredient-review-list">
+{% for entry in rows %}{% set index = loop.index0 %}{% set row = entry.ingredient %}{% set mapping = mappings[index]|default({}) %}{% set choice = mapping.choice is defined ? mapping.choice : entry.match.id|default('') %}
+<fieldset class="ingredient-review-card"><legend><span class="ingredient-review-number">{{ loop.index }}</span>{{ row.name }}</legend>
+<div class="ingredient-review-columns">
+<div class="ingredient-source-details">
+<span class="ingredient-review-heading">Parsed from the recipe</span>
+<p class="ingredient-amount">{% if row.quantity is defined and row.quantity is not null %}<strong>{{ row.quantity }}{% if row.unit|default('') %} {{ row.unit }}{% endif %}</strong>{% else %}<span class="muted">Quantity unknown</span>{% endif %}{% if row.preparation|default('') %} · {{ row.preparation }}{% endif %}{% if row.optional|default(false) %} <span class="tag">Optional</span>{% endif %}</p>
+<p class="ingredient-original"><span>Original wording</span><q class="instructions">{{ row.original_text ?? row.name }}</q></p>
+{% if entry.match %}<p class="ingredient-match matched"><strong>Suggested match</strong><span>{{ entry.match.name }}</span></p>{% else %}<p class="ingredient-match unmatched"><strong>No match found</strong><span>Choose an existing ingredient or create one below.</span></p>{% endif %}
+</div>
+<div class="ingredient-mapping-choice">
+<fieldset class="canonical-ingredient-choices"><legend>Canonical ingredient</legend>
+{% for ingredient in ingredients %}<label><input type="radio" name="mappings[{{ index }}][choice]" value="{{ ingredient.id }}" required {{ choice == ingredient.id ? 'checked' : '' }}> <span>{{ ingredient.name }}</span></label>{% endfor %}
+<label class="create-canonical-choice"><input type="radio" name="mappings[{{ index }}][choice]" value="new" required {{ choice == 'new' ? 'checked' : '' }}> <span>Create a new canonical ingredient</span></label>
+</fieldset>
+</div>
+</div>
+<details class="new-ingredient-details" {{ choice == 'new' ? 'open' : '' }}><summary>New canonical ingredient details</summary>
+<div class="new-ingredient-fields">
+<label>New canonical name<input name="mappings[{{ index }}][name]" value="{{ mapping.name ?? row.name }}" maxlength="250"></label>
+<label>Category<input name="mappings[{{ index }}][category]" list="ingredient-categories-{{ index }}" value="{{ mapping.category|default('') }}" autocomplete="off"></label>
+<datalist id="ingredient-categories-{{ index }}">{% for category in categories|default([]) %}<option value="{{ category }}"></option>{% endfor %}</datalist>
+<label>Perishability<select name="mappings[{{ index }}][perishability]">{% for value in ['none','low','medium','high'] %}<option {{ mapping.perishability|default('none') == value ? 'selected' : '' }}>{{ value }}</option>{% endfor %}</select></label>
+<label>Typical useful lifetime (days)<input type="number" min="1" name="mappings[{{ index }}][use_within_days]" value="{{ mapping.use_within_days|default('') }}"></label>
+</div>
+<p class="muted">Used only when “Create a new canonical ingredient” is selected. Repeated new names share the first row’s details. Matching a name does not add an alias.</p>
+</details></fieldset>
+{% endfor %}
+</div>
+<div class="import-confirmation">
+<label><input type="checkbox" name="confirmed" value="1" required> <span>I have reviewed this recipe and all ingredient choices.</span></label>
+<div class="import-actions"><button>Import reviewed recipe</button><a href="/imports">Cancel</a></div>
+</div>
+</form>
+<details><summary>Edit recipe details before importing</summary>
+<p>Edit the canonical JSON, then preview it again to review your changes and choose ingredient mappings.</p>
+<form method="post" action="/imports/preview">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="format" value="canonical">
+<label>Canonical document<textarea name="document" rows="20" spellcheck="false">{{ document }}</textarea></label>
+<button class="secondary">Preview edited document</button>
+</form></details>
+<script src="/import-review.js" defer></script>
+{% endblock %}

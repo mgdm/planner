@@ -1,0 +1,18 @@
+{% extends 'base.twig' %}
+{% block title %}Review suggested schedules{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">{{ preview.week.label }} · {{ preview.slot|capitalize }}</p><h1>Review suggested schedules</h1></div><a href="/planner?week={{ preview.week.start }}">← Back to planner</a></header>
+<p>Choose the schedule that suits you. Nothing changes until you select one.</p>
+
+<div class="schedule-options">
+{% for option in preview.options %}
+<article class="schedule-option{{ loop.first ? ' recommended' : '' }}">
+<header><h2>{{ loop.first ? 'Recommended schedule' : 'Alternative ' ~ loop.index }}</h2>{% if loop.first %}<span class="tag">Best match</span>{% endif %}</header>
+<div class="schedule-summary"><span><strong>{{ option.cookingNights }}</strong> cooking night{{ option.cookingNights == 1 ? '' : 's' }}</span><span><strong>{{ option.freezerMeals }}</strong> from freezer</span><span><strong>{{ option.batchCooks }}</strong> batch cook{{ option.batchCooks == 1 ? '' : 's' }}</span><span><strong>{{ option.distinctIngredients }}</strong> ingredients</span></div>
+<ol class="schedule-meals">{% for meal in option.suggestions %}<li><strong>{{ meal.date }}</strong><span>{{ meal.recipe.name }}</span><small>{% if meal.freezerBatchId %}From freezer{% else %}Prepare {{ meal.recipe.portions_prepared }} · serve {{ meal.recipe.planned_servings }}{% endif %}</small></li>{% else %}<li>No changes are needed.</li>{% endfor %}</ol>
+<form method="post" action="/planner/generate/apply"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="week" value="{{ preview.week.start }}"><input type="hidden" name="meal_slot" value="{{ preview.slot }}"><input type="hidden" name="preferred_tag" value="{{ preview.preferred_tag }}">{% if preview.replace %}<input type="hidden" name="replace" value="1">{% endif %}<input type="hidden" name="option" value="{{ loop.index0 }}"><input type="hidden" name="fingerprint" value="{{ option.fingerprint }}"><button>{{ loop.first ? 'Use recommended schedule' : 'Use this schedule' }}</button></form>
+<details><summary>Why this schedule?</summary><p><strong>Planner score: {{ option.score }}</strong></p><ul>{% for reason in option.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></details>
+</article>
+{% else %}<p>No schedules are available. Add recipes or free up meal slots, then try again.</p>{% endfor %}
+</div>
+{% endblock %}

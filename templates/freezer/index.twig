@@ -1,0 +1,10 @@
+{% extends 'base.twig' %}
+{% block title %}Freezer{% endblock %}
+{% block content %}
+<h1>Freezer</h1>
+<a class="button" href="/freezer/batches/create">Add freezer batch</a>
+<p>Available includes portions reserved for planned meals. Unreserved portions can be added to new plans.</p>
+<table><thead><tr><th>Meal</th><th>Frozen</th><th>Available</th><th>Reserved</th><th>Unreserved</th><th></th></tr></thead><tbody>
+{% for batch in batches %}<tr><td><a href="/recipes/{{ batch.recipe_id }}">{{ batch.recipe_name }}</a>{% if batch.notes %}<br><small>{{ batch.notes }}</small>{% endif %}</td><td>{{ batch.frozen_on }}</td><td>{{ batch.portions_available }}</td><td>{{ batch.portions_reserved }}</td><td>{{ batch.portions_unreserved }}</td><td><a href="/freezer/batches/{{ batch.id }}/edit">Edit</a></td></tr>{% else %}<tr><td colspan="6">No prepared meals in the freezer.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

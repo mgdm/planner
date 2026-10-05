@@ -1,0 +1,10 @@
+{% extends 'base.twig' %}
+{% block title %}Refresh {{ list.title }}{% endblock %}
+{% block content %}
+<h1>Refresh {{ list.title }}</h1>
+<p>Compare the saved snapshot with the current plan. Manual items are always preserved. Matching generated items retain their state and notes.</p>
+<h2>Added</h2><ul>{% for item in list.refresh.added %}<li>{{ item.name }} — {{ item.display_quantity ?? 'quantity not specified' }}{% if item.unit %} {{ item.unit }}{% endif %}</li>{% else %}<li>None</li>{% endfor %}</ul>
+<h2>Changed</h2><ul>{% for change in list.refresh.changed %}<li>{{ change.before.name }}: {{ change.before.display_quantity ?? 'quantity not specified' }}{% if change.before.unit %} {{ change.before.unit }}{% endif %} → {{ change.after.display_quantity ?? 'quantity not specified' }}{% if change.after.unit %} {{ change.after.unit }}{% endif %}</li>{% else %}<li>None</li>{% endfor %}</ul>
+<h2>Removed</h2><ul>{% for item in list.refresh.removed %}<li>{{ item.name }}</li>{% else %}<li>None</li>{% endfor %}</ul>
+<form method="post" action="/shopping-lists/{{ list.id }}/refresh"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button>Apply refresh</button><a href="/shopping-lists/{{ list.id }}">Cancel</a></form>
+{% endblock %}

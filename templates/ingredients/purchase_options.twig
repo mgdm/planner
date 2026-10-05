@@ -1,0 +1,16 @@
+{% extends 'base.twig' %}
+{% block title %}Purchase options for {{ ingredient.name }}{% endblock %}
+{% block content %}
+<h1>Purchase options for {{ ingredient.name }}</h1>
+<p>Package sizes are used for advisory shopping-list suggestions. Recipe quantities remain unchanged.</p>
+{% if options %}<table><thead><tr><th>Label</th><th>Size</th><th>Preference</th><th></th></tr></thead><tbody>{% for option in options %}<tr><td>{{ option.label }}</td><td>{{ option.quantity }} {{ option.unit }}</td><td>{{ option.preferred ? 'Preferred' : '' }}</td><td><form method="post" action="/ingredients/{{ ingredient.id }}/purchase-options/{{ option.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Delete</button></form></td></tr>{% endfor %}</tbody></table>{% else %}<p>No package sizes configured.</p>{% endif %}
+<h2>Add package size</h2>
+<form method="post" action="/ingredients/{{ ingredient.id }}/purchase-options">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<div class="grid"><label>Quantity<input type="number" min="0.001" step="any" name="quantity" required value="{{ draft.quantity|default('') }}"></label><label>Unit<input name="unit" required value="{{ draft.unit|default('') }}" placeholder="g, ml, item, tin…"></label></div>
+<label>Label<input name="label" value="{{ draft.label|default('') }}" placeholder="e.g. 500 g pack"></label>
+<label><input type="checkbox" name="preferred" value="1" {{ draft.preferred|default(false) ? 'checked' : '' }}> Preferred package size</label>
+<button>Add package size</button>
+</form>
+<p><a href="/ingredients/{{ ingredient.id }}">Back to ingredient</a></p>
+{% endblock %}

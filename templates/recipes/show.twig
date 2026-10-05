@@ -1,0 +1,14 @@
+{% extends 'base.twig' %}
+{% block title %}{{ recipe.name }}{% endblock %}
+{% block content %}
+<h1>{{ recipe.name }}</h1>
+<a class="button" href="/recipes/{{ recipe.id }}/edit">Edit recipe</a>
+{% if recipe.freezable %}<a class="button secondary" href="/freezer/batches/create?recipe_id={{ recipe.id }}">Add freezer batch</a>{% endif %}
+<p>{{ recipe.servings }} servings · Prep: {{ recipe.prep_time_minutes is null ? 'not specified' : recipe.prep_time_minutes ~ ' min' }} · Cook: {{ recipe.cook_time_minutes is null ? 'not specified' : recipe.cook_time_minutes ~ ' min' }}{% if recipe.freezable %} · Suitable for freezing{% endif %}</p>
+<p>{% for tag in recipe.tags %}<a class="tag" href="/recipes?tag={{ tag|url_encode }}">{{ tag }}</a> {% endfor %}</p>
+<h2>Ingredients</h2><ul>
+{% for row in recipe.ingredients %}<li>{% if row.quantity is not null %}{{ row.quantity }} {% endif %}{{ row.unit }} <a href="/ingredients/{{ row.ingredient_id }}">{{ row.name }}</a>{% if row.preparation %}, {{ row.preparation }}{% endif %}{% if row.optional %} (optional){% endif %}{% if row.original_text %}<br><small>Original: {{ row.original_text }}</small>{% endif %}</li>{% else %}<li>No ingredients recorded.</li>{% endfor %}
+</ul><h2>Instructions</h2><div class="instructions">{{ recipe.instructions ?: 'No instructions recorded.' }}</div>
+{% if recipe.source_url %}<p><a href="{{ recipe.source_url }}" rel="noreferrer">Original recipe source</a></p>{% endif %}
+<details><summary>Delete recipe</summary><p>This permanently deletes the recipe and its ingredient links and tags.</p><form method="post" action="/recipes/{{ recipe.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Permanently delete recipe</button></form></details>
+{% endblock %}

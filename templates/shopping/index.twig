@@ -1,0 +1,7 @@
+{% extends 'base.twig' %}
+{% block title %}Saved shopping lists{% endblock %}
+{% block content %}
+<h1>Saved shopping lists</h1>
+<p><a class="button" href="/shopping-list">Generate a new list</a></p>
+{% for list in lists %}<article><h2><a href="/shopping-lists/{{ list.id }}">{{ list.title }}</a></h2><p>{{ list.starts_on }} to {{ list.ends_on }} · {{ list.item_count }} item{{ list.item_count == 1 ? '' : 's' }}</p></article>{% else %}<p>No saved shopping lists.</p>{% endfor %}
+{% endblock %}
