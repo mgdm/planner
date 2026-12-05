@@ -1,0 +1,28 @@
+<li class="checklist-item" id="item-{{ item.id }}" data-state="{{ item.state }}" tabindex="-1">
+<div class="checklist-row">
+<div>
+<strong class="checklist-item-name">{{ item.name }}</strong>
+<p class="muted">{% if item.display_quantity is null %}Quantity not specified{% else %}{{ item.display_quantity }}{% if item.unit %} {{ item.unit }}{% endif %}{% endif %}{% if item.state != 'needed' %} · {{ item.category }} · {{ item.state == 'already_have' ? 'Already have' : 'Bought' }}{% endif %}{% if item.manual %} · Manual{% endif %}</p>
+</div>
+<form method="post" action="/shopping-lists/{{ list.id }}/items/{{ item.id }}/state" class="checklist-state">
+<input type="hidden" name="_csrf" value="{{ csrf_token }}">
+<input type="hidden" name="resume" value="{{ resume[item.id]|default('shopping-finished') }}">
+{% if item.state == 'needed' %}
+<button type="submit" name="state" value="bought" aria-label="Mark {{ item.name }} bought">Mark bought</button>
+<button type="submit" name="state" value="already_have" class="secondary" aria-label="Already have {{ item.name }}">Already have</button>
+{% else %}
+<button type="submit" name="state" value="needed" class="secondary" aria-label="Move {{ item.name }} to needed">Move to needed</button>
+{% if item.state == 'bought' %}
+<button type="submit" name="state" value="already_have" class="secondary" aria-label="Already have {{ item.name }}">Already have</button>
+{% else %}
+<button type="submit" name="state" value="bought" aria-label="Mark {{ item.name }} bought">Mark bought</button>
+{% endif %}
+{% endif %}
+<p class="checklist-feedback" role="status"></p>
+</form>
+</div>
+{% if item.notes %}<p>{{ item.notes }}</p>{% endif %}
+{% if item.purchase_suggestions %}<details><summary>Package suggestions</summary><ul>{% for suggestion in item.purchase_suggestions %}<li>{{ suggestion.preferred ? 'Preferred: ' : '' }}{{ suggestion.packs }} × {{ suggestion.label }} — buy {{ suggestion.buy_quantity }} {{ suggestion.unit }}, surplus {{ suggestion.surplus }}{% if suggestion.surplus_unit %} {{ suggestion.surplus_unit }}{% endif %}</li>{% endfor %}</ul><p class="muted">Suggestions are advisory; the required quantity above remains unchanged.</p></details>{% endif %}
+{% if item.sources %}<details><summary>Required by {{ item.sources|length }} meal{{ item.sources|length == 1 ? '' : 's' }}</summary><ul>{% for source in item.sources %}<li>{{ source.meal_date }} · {{ source.meal_slot|capitalize }} · {{ source.recipe_name }}{% if source.display_quantity is not null %} — {{ source.display_quantity }}{% if source.required_unit %} {{ source.required_unit }}{% endif %}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+<details class="checklist-item-edit"><summary>Edit item</summary><form method="post" action="/shopping-lists/{{ list.id }}/items/{{ item.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="ingredient_id" value="{{ item.ingredient_id }}"><input type="hidden" name="state" value="{{ item.state }}"><label>Name<input name="name" required value="{{ item.name }}"></label><div class="grid"><label>Quantity<input type="number" min="0.001" step="any" name="quantity" value="{{ item.quantity }}"></label><label>Unit<input name="unit" value="{{ item.unit }}"></label><label>Category<input name="category" value="{{ item.category }}"></label></div><label>Notes<textarea name="notes">{{ item.notes }}</textarea></label><button>Save item</button></form><form method="post" action="/shopping-lists/{{ list.id }}/items/{{ item.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Remove item</button></form></details>
+</li>

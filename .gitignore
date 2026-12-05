@@ -3,3 +3,4 @@
 !/var/.gitkeep
 /.phpunit.cache/
 .env
+.vscode

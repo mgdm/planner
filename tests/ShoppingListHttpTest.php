@@ -65,10 +65,17 @@ final class ShoppingListHttpTest extends PlanningTestCase
         self::assertStringContainsString('Rice', $html);
         $listId = (int) basename($location);
         $itemId = (int) $this->pdo->query('SELECT id FROM shopping_list_items WHERE shopping_list_id=' . $listId)->fetchColumn();
-        self::assertSame(303, $this->request('POST', "$location/items/$itemId/state", ['_csrf' => 'shopping-csrf', 'state' => 'bought'])->getStatusCode());
+        self::assertSame(303, $this->request('POST', "$location/items", ['_csrf' => 'shopping-csrf', 'name' => 'Soap', 'quantity' => 1, 'unit' => 'item', 'category' => 'Pantry'])->getStatusCode());
+        $soapId = (int) $this->pdo->query("SELECT id FROM shopping_list_items WHERE name='Soap'")->fetchColumn();
+        $html = (string) $this->request('GET', $location)->getBody();
+        self::assertStringContainsString('name="resume" value="item-' . $soapId . '"', $html);
+        $response = $this->request('POST', "$location/items/$itemId/state", ['_csrf' => 'shopping-csrf', 'state' => 'bought', 'resume' => 'item-' . $soapId]);
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame($location . '#item-' . $soapId, $response->getHeaderLine('Location'));
         self::assertSame('bought', $this->pdo->query('SELECT state FROM shopping_list_items WHERE id=' . $itemId)->fetchColumn());
-        self::assertSame(303, $this->request('POST', "$location/items", ['_csrf' => 'shopping-csrf', 'name' => 'Soap', 'quantity' => 1, 'unit' => 'item'])->getStatusCode());
-        self::assertStringContainsString('Soap', (string) $this->request('GET', $location)->getBody());
+        $html = (string) $this->request('GET', $location)->getBody();
+        self::assertStringContainsString('Bought and already have', $html);
+        self::assertStringContainsString('Soap', $html);
         self::assertSame(200, $this->request('GET', "$location/refresh")->getStatusCode());
         self::assertSame(303, $this->request('POST', "$location/refresh", ['_csrf' => 'shopping-csrf'])->getStatusCode());
     }

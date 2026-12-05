@@ -51,11 +51,18 @@ final class FreezerHttpTest extends PlanningTestCase
         $week = (string) $this->request('GET', '/planner?week=2026-09-30')->getBody();
         self::assertStringContainsString('Completed', $week);
         self::assertStringContainsString('From freezer', $week);
+        $view = (string) $this->request('GET', '/planner/entries/' . $entry['id'] . '/edit')->getBody();
+        self::assertStringContainsString('<h1>Completed meal</h1>', $view);
+        self::assertStringContainsString('2 served · 2 from freezer', $view);
+        self::assertStringNotContainsString('Unlock meal', $view);
+        self::assertStringNotContainsString('Mark meal completed', $view);
     }
 
     public function testCompletingCookedMealCanCreateBatch(): void
     {
         $entry = $this->planner->saveEntry($this->meal(['portions_prepared' => 5]));
+        $week = (string) $this->request('GET', '/planner?week=2026-09-30')->getBody();
+        self::assertStringContainsString('/planner/entries/' . $entry . '/edit#complete-meal', $week);
         $response = $this->request('POST', '/planner/entries/' . $entry . '/complete', ['_csrf' => 'freezer-csrf', 'freeze_portions' => 3, 'frozen_on' => '2026-09-30']);
         self::assertSame(303, $response->getStatusCode());
         self::assertSame(3, $this->batches->all()[0]['portions_available']);

@@ -4,18 +4,30 @@
 <h1>{{ list.title }}</h1>
 <p>{{ list.starts_on }} to {{ list.ends_on }}{% if list.include_optional %} · Includes optional ingredients{% endif %}</p>
 <p><a class="button secondary" href="/shopping-lists/{{ list.id }}/refresh">Preview refresh from plan</a></p>
-{% for item in list.items %}
-<article class="shopping-item {{ item.state }}">
-<h2><span class="shopping-check" aria-hidden="true">{{ item.state == 'needed' ? '□' : '✓' }}</span> {{ item.name }}{% if item.manual %} <span class="tag">Manual</span>{% endif %}</h2>
-<p><strong>{% if item.display_quantity is null %}Quantity not specified{% else %}{{ item.display_quantity }}{% if item.unit %} {{ item.unit }}{% endif %}{% endif %}</strong> · {{ item.category }} · {{ item.state == 'already_have' ? 'Already have' : item.state|capitalize }}</p>
-{% if item.notes %}<p>{{ item.notes }}</p>{% endif %}
-<form method="post" action="/shopping-lists/{{ list.id }}/items/{{ item.id }}/state" class="inline-actions"><input type="hidden" name="_csrf" value="{{ csrf_token }}">{% for state, label in {'needed':'Need','already_have':'Already have','bought':'Bought'} %}<button name="state" value="{{ state }}" class="secondary" {{ item.state == state ? 'disabled' : '' }}>{{ label }}</button>{% endfor %}</form>
-{% if item.purchase_suggestions %}<details><summary>Package suggestions</summary><ul>{% for suggestion in item.purchase_suggestions %}<li>{{ suggestion.preferred ? 'Preferred: ' : '' }}{{ suggestion.packs }} × {{ suggestion.label }} — buy {{ suggestion.buy_quantity }} {{ suggestion.unit }}, surplus {{ suggestion.surplus }}{% if suggestion.surplus_unit %} {{ suggestion.surplus_unit }}{% endif %}</li>{% endfor %}</ul><p class="muted">Suggestions are advisory; the required quantity above remains unchanged.</p></details>{% endif %}
-{% if item.sources %}<details><summary>Required by {{ item.sources|length }} meal{{ item.sources|length == 1 ? '' : 's' }}</summary><ul>{% for source in item.sources %}<li>{{ source.meal_date }} · {{ source.meal_slot|capitalize }} · {{ source.recipe_name }}{% if source.display_quantity is not null %} — {{ source.display_quantity }}{% if source.required_unit %} {{ source.required_unit }}{% endif %}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
-<details><summary>Edit item</summary><form method="post" action="/shopping-lists/{{ list.id }}/items/{{ item.id }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="ingredient_id" value="{{ item.ingredient_id }}"><input type="hidden" name="state" value="{{ item.state }}"><label>Name<input name="name" required value="{{ item.name }}"></label><div class="grid"><label>Quantity<input type="number" min="0.001" step="any" name="quantity" value="{{ item.quantity }}"></label><label>Unit<input name="unit" value="{{ item.unit }}"></label><label>Category<input name="category" value="{{ item.category }}"></label></div><label>Notes<textarea name="notes">{{ item.notes }}</textarea></label><button>Save item</button></form><form method="post" action="/shopping-lists/{{ list.id }}/items/{{ item.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Remove item</button></form></details>
-</article>
-{% else %}<p>This list has no items.</p>{% endfor %}
+<p id="shopping-checklist-status" class="visually-hidden" role="status"></p>
+<section id="shopping-checklist" aria-labelledby="shopping-checklist-heading">
+<h2 id="shopping-checklist-heading" tabindex="-1">Needed <span class="tag">{{ needed_count }}</span></h2>
+{% for category, items in needed_groups %}
+<section class="checklist-group">
+<h3>{{ category }}</h3>
+<ul>
+{% for item in items %}{% include 'shopping/item.twig' %}{% endfor %}
+</ul>
+</section>
+{% else %}
+<p>{{ finished_items ? 'All items are accounted for.' : 'This list has no items.' }}</p>
+{% endfor %}
+{% if finished_items %}
+<details class="checklist-group checklist-finished" {{ show_finished ? 'open' : '' }}>
+<summary id="shopping-finished">Bought and already have <span class="tag">{{ finished_items|length }}</span></summary>
+<ul>
+{% for item in finished_items %}{% include 'shopping/item.twig' %}{% endfor %}
+</ul>
+</details>
+{% endif %}
+</section>
 <details><summary>Add a manual item</summary><form method="post" action="/shopping-lists/{{ list.id }}/items"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><label>Canonical ingredient (optional)<select name="ingredient_id"><option value="">No linked ingredient</option>{% for ingredient in ingredients %}<option value="{{ ingredient.id }}" {{ draft.ingredient_id|default('') == ingredient.id ? 'selected' : '' }}>{{ ingredient.name }}</option>{% endfor %}</select></label><label>Name<input name="name" required value="{{ draft.name|default('') }}"></label><div class="grid"><label>Quantity<input type="number" min="0.001" step="any" name="quantity" value="{{ draft.quantity|default('') }}"></label><label>Unit<input name="unit" value="{{ draft.unit|default('') }}"></label><label>Category<input name="category" value="{{ draft.category|default('') }}"></label></div><label>Notes<textarea name="notes">{{ draft.notes|default('') }}</textarea></label><button>Add item</button></form></details>
 <details><summary>Delete list</summary><form method="post" action="/shopping-lists/{{ list.id }}/delete"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="danger">Delete shopping list</button></form></details>
 <p><a href="/shopping-lists">All saved lists</a></p>
+<script src="/shopping-checklist.js" defer></script>
 {% endblock %}

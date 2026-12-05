@@ -3,8 +3,24 @@
 {% block content %}
 <h1>Freezer</h1>
 <a class="button" href="/freezer/batches/create">Add freezer batch</a>
-<p>Available includes portions reserved for planned meals. Unreserved portions can be added to new plans.</p>
-<table><thead><tr><th>Meal</th><th>Frozen</th><th>Available</th><th>Reserved</th><th>Unreserved</th><th></th></tr></thead><tbody>
-{% for batch in batches %}<tr><td><a href="/recipes/{{ batch.recipe_id }}">{{ batch.recipe_name }}</a>{% if batch.notes %}<br><small>{{ batch.notes }}</small>{% endif %}</td><td>{{ batch.frozen_on }}</td><td>{{ batch.portions_available }}</td><td>{{ batch.portions_reserved }}</td><td>{{ batch.portions_unreserved }}</td><td><a href="/freezer/batches/{{ batch.id }}/edit">Edit</a></td></tr>{% else %}<tr><td colspan="6">No prepared meals in the freezer.</td></tr>{% endfor %}
+{% if batches %}
+<table class="freezer-inventory" role="table" aria-label="Freezer batches">
+<thead role="rowgroup"><tr role="row">
+<th role="columnheader" scope="col">Meal</th><th role="columnheader" scope="col">Ready to plan</th><th role="columnheader" scope="col">Total</th><th role="columnheader" scope="col">Reserved</th><th role="columnheader" scope="col">Frozen</th><th role="columnheader" scope="col">Actions</th>
+</tr></thead>
+<tbody role="rowgroup">
+{% for batch in batches %}
+<tr role="row">
+<th class="freezer-meal" role="rowheader" scope="row"><a href="/recipes/{{ batch.recipe_id }}">{{ batch.recipe_name }}</a>{% if batch.notes %}<small>{{ batch.notes }}</small>{% endif %}</th>
+<td class="freezer-ready" role="cell"><span class="freezer-mobile-label" aria-hidden="true">Ready to plan</span><strong>{{ batch.portions_unreserved }}</strong></td>
+<td role="cell"><span class="freezer-mobile-label" aria-hidden="true">Total</span>{{ batch.portions_available }}</td>
+<td role="cell"><span class="freezer-mobile-label" aria-hidden="true">Reserved</span>{{ batch.portions_reserved }}</td>
+<td role="cell"><span class="freezer-mobile-label" aria-hidden="true">Frozen</span><time datetime="{{ batch.frozen_on }}">{{ batch.frozen_on|date('j M Y') }}</time></td>
+<td role="cell"><a class="button secondary compact" href="/freezer/batches/{{ batch.id }}/edit" aria-label="Edit freezer batch for {{ batch.recipe_name }}">Edit</a></td>
+</tr>
+{% endfor %}
 </tbody></table>
+{% else %}
+<p>No prepared meals in the freezer.</p>
+{% endif %}
 {% endblock %}

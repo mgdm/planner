@@ -10,6 +10,43 @@
 .ingredient-review-list{display:grid;gap:1rem;margin:1rem 0}.ingredient-review-card{padding:.25rem 0 0;overflow:hidden;margin:0;min-width:0}.ingredient-review-card>legend{font-size:1.05rem;font-weight:700;margin-left:.75rem;padding:0 .45rem;max-width:calc(100% - 2rem);overflow-wrap:anywhere}.ingredient-review-number{display:inline-grid;place-items:center;width:1.65rem;height:1.65rem;margin-right:.5rem;border-radius:50%;background:#246343;color:#fff;font-size:.85rem}.ingredient-review-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.9fr);gap:1.25rem;padding:.65rem 1rem 1rem}.ingredient-review-heading,.ingredient-original>span{display:block;color:#536658;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.ingredient-source-details{min-width:0;background:#f6f7f2;border-radius:.35rem;padding:.8rem}.ingredient-source-details p{margin:.45rem 0}.ingredient-amount{font-size:1.05rem}.ingredient-original q{display:block;margin-top:.2rem;overflow-wrap:anywhere}.ingredient-original q::before,.ingredient-original q::after{content:none}.ingredient-match{display:flex;flex-direction:column;border-left:3px solid #8b9e90;padding:.25rem 0 .25rem .65rem}.ingredient-match.matched{border-color:#246343}.ingredient-match.unmatched{border-color:#b26a22}.ingredient-match span{font-size:.9rem}.ingredient-mapping-choice{min-width:0}.canonical-ingredient-choices{margin:0;padding:.6rem .8rem;max-height:15rem;overflow:auto}.canonical-ingredient-choices legend{font-weight:700;padding:0 .3rem}.canonical-ingredient-choices label{display:flex;align-items:flex-start;gap:.5rem;margin:.25rem 0;padding:.25rem;border-radius:.25rem;font-weight:500}.canonical-ingredient-choices label:has(input:checked){background:#e0e9df}.canonical-ingredient-choices input{flex:0 0 auto;margin-top:.25rem}.create-canonical-choice{border-top:1px solid #d8dfd8;margin-top:.5rem!important;padding-top:.65rem!important}.new-ingredient-details{border-top:1px solid #d8dfd8;padding:.75rem 1rem 1rem}.new-ingredient-details summary{font-weight:600}.new-ingredient-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem}.import-confirmation{border:1px solid #8b9e90;border-radius:.4rem;background:#fff;padding:1rem;margin:1.25rem 0}.import-confirmation>label{display:flex;align-items:flex-start;gap:.55rem;margin:0}.import-confirmation input{flex:0 0 auto;margin-top:.3rem}.import-actions{margin-top:.75rem}.import-actions a{margin-left:.35rem}@media(max-width:700px){body{padding:1rem}.ingredient-review-columns{grid-template-columns:1fr}.new-ingredient-fields{grid-template-columns:1fr}}
 @media(max-width:700px){.page-heading{align-items:flex-start;flex-direction:column}.quick-plan{grid-template-columns:1fr}.quick-plan-options{grid-column:1}.planner-slot{grid-template-columns:1fr;gap:.25rem}.planner-slot-actions{justify-content:flex-start}.planner-slot-label h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}.slot-more[open]{min-width:0}.schedule-option>header{align-items:flex-start;flex-direction:column}.schedule-meals li{grid-template-columns:1fr;gap:.1rem}.schedule-meals small{text-align:left}}
 .shopping-list{columns:2;column-gap:1.5rem}.shopping-list section{break-inside:avoid}.shopping-item{break-inside:avoid;padding:.7rem 1rem;margin:.6rem 0}.shopping-item h3,.shopping-item p{margin:.2rem 0}.shopping-check{font-size:1.25rem}@media(max-width:700px){.shopping-list{columns:1}}@media print{nav,footer,.shopping-list-options,.week-navigation{display:none}body{max-width:none;padding:0;background:#fff}.shopping-list{columns:2}.shopping-item{border:0;border-bottom:1px solid #bbb;border-radius:0}}
+.planner-past-days>summary{font-weight:600}
+.planner-past-days>summary .tag{margin-inline-start:.25rem}
+.planner-past-days>.planner-week{margin-bottom:0}
+.planner-slot.is-empty{padding-block:.3rem}
+.planner-slot.is-empty .planner-slot-actions{grid-column:3}
+.planner-slot.is-empty .slot-more[open]{min-width:0}
+.freezer-inventory .freezer-meal small{display:block;font-weight:400}
+.freezer-mobile-label{display:none}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.checklist-group{margin:1rem 0;border:1px solid #bbc8bd;border-radius:.5rem;background:#fff}
+.checklist-group>h3,.checklist-group>summary{margin:0;padding:.65rem 1rem;background:#edf1eb;border-radius:.5rem .5rem 0 0;font-size:1rem;font-weight:700}
+.checklist-group>ul{list-style:none;margin:0;padding:0}
+.checklist-item{padding:.5rem 1rem;overflow-wrap:anywhere}
+.checklist-item+.checklist-item{border-top:1px solid #e0e5df}
+.checklist-row{display:flex;align-items:center;justify-content:space-between;gap:.25rem 1rem;flex-wrap:wrap}
+.checklist-row p{margin:0;font-size:.9rem}
+.checklist-state{display:flex;gap:.35rem;flex-wrap:wrap}
+.checklist-state button{min-height:44px;margin:0;padding:.45rem .75rem}
+.checklist-state[aria-busy=true]{opacity:.65}
+.checklist-item>details{font-size:.9rem;margin:.35rem 0}
+.checklist-state .checklist-feedback{flex-basis:100%;color:#943d35}
+.checklist-feedback:empty{display:none}
+.checklist-finished:not([open])>summary{border-radius:.5rem}
+@media(max-width:700px){
+    .planner-slot-actions{flex-wrap:wrap}
+    .planner-slot.is-empty{grid-template-columns:minmax(0,1fr) auto;gap:.5rem}
+    .planner-slot.is-empty .planner-slot-actions{grid-column:2}
+    .planner-slot.is-empty .slot-more[open]{flex-basis:100%}
+    .freezer-inventory,.freezer-inventory tbody{display:block}
+    .freezer-inventory thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .freezer-inventory tbody tr{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.65rem;background:#fff;border:1px solid #bbc8bd;border-radius:.5rem;margin:.75rem 0;padding:.8rem}
+    .freezer-inventory tbody :is(th,td){border:0;padding:0;min-width:0;overflow-wrap:anywhere}
+    .freezer-inventory .freezer-meal{grid-column:1/-1}
+    .freezer-mobile-label{display:block;color:#536658;font-size:.85rem}
+    .freezer-inventory tbody td:last-child{grid-column:2/-1;justify-self:end}
+    .checklist-item,.checklist-group>h3,.checklist-group>summary{padding-inline:.75rem}
+}
 </style>
 </head>
 <body>

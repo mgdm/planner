@@ -1,0 +1,47 @@
+<section class="planner-day{{ day.today ? ' today' : '' }}" aria-labelledby="day-{{ day.date }}">
+<header class="planner-day-header"><h2 id="day-{{ day.date }}" tabindex="-1">{{ day.label }}</h2>{% if day.today %}<span class="tag">Today</span>{% endif %}</header>
+<div class="planner-day-slots">
+{% for slot in day.slots %}{% set entry = slot.entry %}{% set event = slot.event %}
+<article class="planner-slot{{ entry ? ' has-meal' : '' }}{{ event and event.blocks_meal ? ' is-blocked' : '' }}{{ not entry and not event ? ' is-empty' : '' }}">
+<div class="planner-slot-label"><h3>{{ slot.label }}</h3></div>
+{% if entry or event %}
+<div class="planner-slot-main">
+{% if event %}<p class="planner-event"><strong>{{ event.description }}</strong> <span class="muted">· {{ event.blocks_meal ? 'Meal blocked' : 'Reminder' }}</span> <a href="/planner/events/{{ event.id }}/edit">Edit</a></p>{% endif %}
+{% if entry %}
+<div class="planner-meal-title">{% if entry.recipe_id %}<a href="/recipes/{{ entry.recipe_id }}">{{ entry.recipe_name }}</a>{% elseif entry.status == 'skipped' %}Skipped{% else %}Scheduled meal{% endif %}</div>
+<div class="status-row">
+{% if entry.status == 'completed' %}<span class="tag">Completed</span>{% elseif entry.status == 'skipped' %}<span class="tag">Skipped</span>{% endif %}
+{% if entry.freezer_batch_id %}<span class="tag">From freezer</span>{% endif %}{% if entry.automatic %}<span class="tag">Suggested</span>{% endif %}{% if entry.locked and entry.status != 'completed' %}<span class="tag">Locked</span>{% endif %}
+</div>
+{% if entry.recipe_id %}<p class="planner-meal-meta">Serves {{ entry.servings }}{% if entry.portions_prepared and not entry.freezer_batch_id %} · Prepare {{ entry.portions_prepared }}{% endif %}{% if entry.prep_time_minutes is not null %} · {{ entry.prep_time_minutes }} min prep{% endif %}{% if entry.cook_time_minutes is not null %} · {{ entry.cook_time_minutes }} min cook{% endif %}</p>{% endif %}
+{% if entry.notes %}<p class="instructions planner-notes">{{ entry.notes }}</p>{% endif %}
+{% elseif not event or not event.blocks_meal %}
+<span class="muted">No meal planned</span>
+{% else %}
+<span class="muted">No meal needed</span>
+{% endif %}
+</div>
+{% endif %}
+<div class="planner-slot-actions">
+{% if entry %}
+{% if entry.status == 'planned' %}<a class="button compact" href="/planner/entries/{{ entry.id }}/edit#complete-meal">Mark complete</a>{% endif %}
+<a class="button secondary compact" href="/planner/entries/{{ entry.id }}/edit">{{ entry.status == 'completed' ? 'View' : 'Edit meal' }}</a>
+{% elseif not event or not event.blocks_meal %}
+<a class="button secondary compact" href="/planner/entries/create?date={{ day.date }}&amp;meal_slot={{ slot.key }}" aria-label="Choose meal for {{ slot.label|lower }} on {{ day.label }}">Choose meal</a>
+{% endif %}
+{% if not entry or entry.status != 'completed' or entry.automatic or not event %}
+<details class="slot-more"><summary>More actions</summary>
+{% if entry %}
+{% if entry.automatic %}<details><summary>Why this recipe?</summary><pre class="score-explanation">{{ entry.explanation }}</pre></details>{% endif %}
+{% if entry.status != 'completed' %}<form method="post" action="/planner/entries/{{ entry.id }}/lock"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="locked" value="{{ entry.locked ? '0' : '1' }}"><button class="secondary compact">{{ entry.locked ? 'Unlock meal' : 'Keep this meal' }}</button></form>{% endif %}
+{% else %}
+{% if not event or not event.blocks_meal %}<a href="/planner/entries/create?date={{ day.date }}&amp;meal_slot={{ slot.key }}&amp;status=skipped">Skip this meal</a>{% endif %}
+{% endif %}
+{% if not event %}<a href="/planner/events/create?date={{ day.date }}&amp;meal_slot={{ slot.key }}">Add event or eating out</a>{% endif %}
+</details>
+{% endif %}
+</div>
+</article>
+{% endfor %}
+</div>
+</section>

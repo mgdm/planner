@@ -31,7 +31,7 @@ final class SavedShoppingListController
 
     public function show(Request $request, Response $response, array $args): Response
     {
-        return $this->render($response, (int) $args['id']);
+        return $this->render($response, (int) $args['id'], showFinished: ($request->getQueryParams()['finished'] ?? null) === '1');
     }
 
     public function addItem(Request $request, Response $response, array $args): Response
@@ -59,8 +59,18 @@ final class SavedShoppingListController
     public function state(Request $request, Response $response, array $args): Response
     {
         $listId = (int) $args['id'];
+        $itemId = (int) $args['item'];
+        $input = (array) $request->getParsedBody();
         try {
-            $this->lists->setState($listId, (int) $args['item'], ((array) $request->getParsedBody())['state'] ?? null);
+            $this->lists->setState($listId, $itemId, $input['state'] ?? null);
+            $resume = $input['resume'] ?? null;
+            if ($resume === 'shopping-finished') {
+                $location = ($input['state'] ?? null) === 'needed' ? '#item-' . $itemId : '?finished=1#shopping-finished';
+                return $this->view->redirect($response, '/shopping-lists/' . $listId . $location);
+            }
+            if (is_string($resume) && preg_match('/\A(?:item-[1-9][0-9]*|shopping-checklist)\z/', $resume) === 1) {
+                return $this->view->redirect($response, '/shopping-lists/' . $listId . '#' . $resume);
+            }
             return $this->back($response, $listId);
         } catch (ValidationException $error) {
             return $this->render($response, $listId, $error->errors, 422);
@@ -92,10 +102,26 @@ final class SavedShoppingListController
         return $this->view->redirect($response, '/shopping-lists');
     }
 
-    private function render(Response $response, int $id, array $errors = [], int $status = 200, array $draft = []): Response
+    private function render(Response $response, int $id, array $errors = [], int $status = 200, array $draft = [], bool $showFinished = false): Response
     {
+        $list = $this->lists->get($id);
+        $finished = $groups = $resume = [];
+        foreach ($list['items'] as $item) {
+            if ($item['state'] === 'needed') {
+                $groups[$item['category']][] = $item;
+            } else {
+                $finished[] = $item;
+            }
+        }
+        $needed = array_column(array_merge(...array_values($groups)), 'id');
+        foreach ($needed as $index => $itemId) {
+            $neighbor = $needed[$index + 1] ?? $needed[$index - 1] ?? null;
+            $resume[$itemId] = $neighbor === null ? 'shopping-checklist' : 'item-' . $neighbor;
+        }
         return $this->view->render($response, 'shopping/show.twig', [
-            'list' => $this->lists->get($id), 'ingredients' => $this->ingredients->all(),
+            'list' => $list, 'ingredients' => $this->ingredients->all(),
+            'needed_groups' => $groups, 'needed_count' => count($needed), 'resume' => $resume,
+            'finished_items' => $finished, 'show_finished' => $showFinished,
             'draft' => $draft, 'errors' => $errors,
         ], $status);
     }

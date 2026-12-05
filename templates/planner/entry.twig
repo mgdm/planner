@@ -1,9 +1,18 @@
 {% extends 'base.twig' %}
-{% block title %}{{ entry.id|default(null) ? 'Edit meal' : 'Choose a meal' }}{% endblock %}
+{% set completed = current and current.status == 'completed' %}
+{% set heading = completed ? 'Completed meal' : (entry.id|default(null) ? 'Edit meal' : 'Choose a meal') %}
+{% block title %}{{ heading }}{% endblock %}
 {% block content %}
-<header class="page-heading"><div><p class="eyebrow">{{ entry.id|default(null) ? 'Weekly planner' : 'Add to your plan' }}</p><h1>{{ entry.id|default(null) ? 'Edit meal' : 'Choose a meal' }}</h1></div><a href="/planner{{ week_start ? '?week=' ~ week_start : '' }}">← Back to week</a></header>
+<header class="page-heading"><div><p class="eyebrow">{{ entry.id|default(null) ? 'Weekly planner' : 'Add to your plan' }}</p><h1>{{ heading }}</h1></div><a href="/planner{{ week_start ? '?week=' ~ week_start : '' }}{{ current ? '#day-' ~ current.date : '' }}">← Back to week</a></header>
 
-{% if protected %}
+{% if completed %}
+<section class="locked-meal" aria-labelledby="completed-recipe">
+<p><span class="tag">Completed</span> <strong>{{ current.date|date('j M Y') }} · {{ slots[current.meal_slot] }}</strong></p>
+<h2 id="completed-recipe"><a href="/recipes/{{ current.recipe_id }}">{{ current.recipe_name }}</a></h2>
+<p>{{ current.servings }} served{% if current.freezer_batch_id %} · {{ current.freezer_portions }} from freezer{% elseif current.portions_prepared %} · {{ current.portions_prepared }} prepared{% endif %}</p>
+{% if current.notes %}<p class="instructions">{{ current.notes }}</p>{% endif %}
+</section>
+{% elseif protected %}
 <section class="locked-meal">
 <p><span class="tag">Locked</span> <strong>{{ current.date }} · {{ slots[current.meal_slot] }}</strong></p>
 {% if current.recipe_id %}<h2><a href="/recipes/{{ current.recipe_id }}">{{ current.recipe_name }}</a></h2><p>Serves {{ current.servings }}{% if current.portions_prepared %} · {{ current.portions_prepared }} portions prepared{% endif %}</p>{% endif %}
@@ -56,8 +65,8 @@
 {% endif %}
 
 {% if current and current.status == 'planned' %}
-<section class="completion-panel">
-<h2>After the meal</h2>
+<section class="completion-panel" id="complete-meal" tabindex="-1" aria-labelledby="complete-meal-heading">
+<h2 id="complete-meal-heading">After the meal</h2>
 <p>{% if current.freezer_batch_id %}Marking this complete uses the {{ current.freezer_portions }} reserved freezer portions.{% else %}Mark this complete so it counts in your recent meal history.{% endif %}</p>
 <form method="post" action="/planner/entries/{{ current.id }}/complete"><input type="hidden" name="_csrf" value="{{ csrf_token }}">
 {% if not current.freezer_batch_id and current.freezable and current.portions_prepared > current.servings %}<fieldset><legend>Freeze the extra portions</legend><label>Portions frozen<input type="number" min="1" max="{{ current.portions_prepared - current.servings }}" name="freeze_portions" value="{{ current.portions_prepared - current.servings }}"></label><label>Frozen on<input type="date" name="frozen_on" value="{{ current.date }}"></label><p class="muted">Clear the portions field if the extras were not frozen.</p></fieldset>{% endif %}

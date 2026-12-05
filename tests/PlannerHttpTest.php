@@ -8,6 +8,8 @@ use App\Bootstrap;
 use Psr\Http\Message\ResponseInterface;
 use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 final class PlannerHttpTest extends PlanningTestCase
 {
@@ -83,6 +85,24 @@ final class PlannerHttpTest extends PlanningTestCase
         self::assertStringContainsString('Add a recipe to start planning', $html);
         self::assertStringContainsString('href="/imports"', $html);
         self::assertStringNotContainsString('>Plan dinners</button>', $html);
+    }
+
+    public function testOnlyPastDaysInTheCurrentWeekAreCollapsed(): void
+    {
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__) . '/templates'));
+        $current = $twig->render('planner/week.twig', ['week' => $this->planner->week()]);
+        self::assertMatchesRegularExpression(
+            '/<details class="planner-past-days">(?:(?!id="day-2026-09-30").)*id="day-2026-09-29".*?<\/details>\s*<section class="planner-day today"/s',
+            $current,
+        );
+        self::assertStringContainsString('2 days', $current);
+        self::assertSame(7, substr_count($current, '<section class="planner-day'));
+
+        foreach (['2026-09-23', '2026-10-07'] as $date) {
+            $html = $twig->render('planner/week.twig', ['week' => $this->planner->week($date)]);
+            self::assertStringNotContainsString('Earlier this week', $html);
+            self::assertSame(7, substr_count($html, '<section class="planner-day'));
+        }
     }
 
     public function testAssignLockUnlockMoveSkipAndClearThroughHttp(): void
