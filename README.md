@@ -28,6 +28,47 @@ nix develop -c composer analyse
 nix develop -c composer serve
 ```
 
+## Deploy on Proxmox with NixOS
+
+Build the preconfigured LXC template from a Git checkout on an x86-64 Linux machine with Nix and flakes enabled, or from macOS with an x86-64 Linux Nix builder configured. If building from a working copy before committing the new module, add it to the Git index with `git add -N nix/proxmox-lxc.nix` so Nix can see it.
+
+```sh
+nix build '.#packages.x86_64-linux.proxmox-lxc'
+ls result/tarball/*.tar.xz
+```
+
+Upload the archive to Proxmox storage that accepts **Container templates**. Create an **unprivileged** container with **Nesting** enabled and a LAN IP configured in Proxmox. Start it and open `http://CONTAINER_IP/planner`. For a root shell, run `pct enter CTID` on the Proxmox host. The app has no login, so keep it on a trusted network. [NixOS Proxmox LXC documentation](https://wiki.nixos.org/wiki/Proxmox_Virtual_Environment#LXC)
+
+The image includes the app and its locked Composer dependencies. On first boot, it creates and migrates the SQLite database at `/var/lib/meal-planner/planner.sqlite`. Include the container in your Proxmox backups.
+
+To import an existing database into a fresh container, take a SQLite snapshot with `sqlite3 var/planner.sqlite '.backup planner-export.sqlite'`. Copy the snapshot to the Proxmox host, then run `pct push CTID planner-export.sqlite /tmp/planner-export.sqlite`. In the container, replace the empty database before using the app:
+
+```sh
+systemctl stop phpfpm-planner planner-migrate
+install -o meal-planner -g meal-planner -m 0600 \
+  /tmp/planner-export.sqlite /var/lib/meal-planner/planner.sqlite
+systemctl start phpfpm-planner
+```
+
+To update, back up the container, copy the updated Git checkout into it, and run `nixos-rebuild switch --flake /path/to/planner#planner`. The database lives outside the Nix store and migrations run before PHP-FPM starts.
+
+### Access the planner over Tailscale
+
+The container runs Tailscale in userspace mode, which works without passing `/dev/net/tun` through from Proxmox. After the first boot or rebuild, enter the container with `pct enter CTID` and enroll it in your tailnet:
+
+```sh
+tailscale up --accept-dns=false
+```
+
+Follow the sign-in URL. The flag keeps the container's existing DNS settings. Once the device is connected, use Tailscale Serve to get a private HTTPS URL for the planner:
+
+```sh
+tailscale serve --bg http://127.0.0.1:80
+tailscale serve status
+```
+
+If prompted, enable HTTPS for your tailnet. Open the URL printed by Serve from a device on your tailnet. Enrollment and the Serve configuration persist across container restarts. Your tailnet's access rules control who can reach the Serve URL. [Tailscale userspace networking](https://tailscale.com/docs/concepts/userspace-networking) · [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve)
+
 ## Configuration
 
 - `DB_PATH`: SQLite file path; defaults to `var/planner.sqlite`. Use an absolute path for a custom location. Parent directories are created automatically.
